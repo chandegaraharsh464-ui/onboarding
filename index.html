@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glox | Partner Onboarding Portal</title>
+
+  <!-- Favicon (Embedded Glox Logo Data URI - Never breaks on GitHub Pages) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234c1d95'/%3E%3Cstop offset='55%25' stop-color='%236d28d9'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='28' fill='url(%23g)'/%3E%3Cpath d='M78 44c-4-7-11-11-19-11-14 0-25 11-25 27s11 27 25 27c12 0 21-7 24-18H61V56h36v6c0 22-15 38-38 38-22 0-39-17-39-40s17-40 39-40c14 0 26 6 33 17l-14 7z' fill='%23ffffff'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    body {
+      background-color: #f8f7fc;
+      color: #1e1b4b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .hero-gradient {
+      background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 52%, #8b5cf6 100%);
+    }
+    .pill-input {
+      background-color: #f1effa;
+      border: 1.5px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .pill-input:focus {
+      background-color: #ffffff;
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.14);
+      outline: none;
+    }
+    .drop-zone {
+      background-color: #f6f4fd;
+      border: 1.5px dashed #c4b5fd;
+      transition: all 0.2s ease;
+    }
+    .drop-zone:hover {
+      background-color: #ede9fe;
+      border-color: #7c3aed;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Sticky Top Header Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-purple-100 shadow-xs">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img id="headerLogo" alt="Glox Logo" class="w-10 h-10 rounded-xl shadow-sm object-cover shrink-0" />
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-slate-900 leading-none">Glox</h1>
+          <p class="text-xs font-medium text-purple-700 mt-0.5">Partner Onboarding Portal</p>
+        </div>
+      </div>
+
+      <button type="button" onclick="openQrModal()"
+        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-bold border border-purple-200 transition cursor-pointer">
+        <svg class="w-4 h-4 text-purple-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM3 15h6v6H3v-6zm13 0h2v2h-2v-2zm3 3h2v3h-3v-2h1v-1zm-3 2h2v1h-2v-1z"/>
+        </svg>
+        <span>Share / QR Code</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-5 py-6 sm:py-8">
+    <div class="bg-white rounded-3xl shadow-xl shadow-purple-950/5 border border-purple-100/80 overflow-hidden">
+
+      <!-- Inner Purple Gradient Hero Banner -->
+      <div class="hero-gradient p-6 sm:p-8 text-white flex items-center justify-between gap-4">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-[11px] font-bold uppercase tracking-wider mb-2.5">
+            Salon • Spa • Aesthetic Clinic
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+            Partner Onboarding Form
+          </h2>
+          <p class="text-purple-100 text-xs sm:text-sm mt-1.5 max-w-md leading-relaxed">
+            Upload your brand logo, rate card, interior photos, branch locations, and team contacts in one place.
+          </p>
+        </div>
+
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-1.5 border-2 border-white/60 shadow-lg shrink-0 flex items-center justify-center">
+          <img id="heroLogo" alt="Glox Badge" class="w-full h-full rounded-xl object-cover" />
+        </div>
+      </div>
+
+      <!-- Form Container -->
+      <form id="onboardingForm" class="p-5 sm:p-8 space-y-7" novalidate>
+
+        <!-- Section 1: Business & Location -->
+        <div class="space-y-4">
+          <div class="flex items-center gap-2 border-b border-purple-100 pb-2">
+            <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold flex items-center justify-center">1</span>
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-purple-900">Business & Location Details</h3>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Business Category <span class="text-rose-500">*</span></label>
+              <select id="businessType" name="businessType" required
+                class="pill-input w-full px-4 py-3 rounded-full text-sm font-medium text-slate-800">
+                <option value="Salon">Salon (Unisex / Men / Women)</option>
+                <option value="Spa">Spa & Wellness</option>
+                <option value="Clinic">Aesthetic / Skin / Hair Clinic</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Salon / Spa / Clinic Name <span class="text-rose-500">*</span></label>
+              <input type="text" id="businessName" name="businessName" required placeholder="e.g., Riyaz Unisex Salon"
+                class="pill-input w-full px-4 py-3 rounded-full text-sm font-medium text-slate-800 placeholder:text-slate-400" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">City <span class="text-rose-500">*</span></label>
+              <input type="text" id="city" name="city" required placeholder="e.g., Surat, Mumbai, Ahmedabad"
+                class="pill-input w-full px-4 py-3 rounded-full text-sm font-medium text-slate-800 placeholder:text-slate-400" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Area / Locality <span class="text-rose-500">*</span></label>
+              <input type="text" id="area" name="area" required placeholder="e.g., Vesu & Adajan / Bandra West"
+                class="pill-input w-full px-4 py-3 rounded-full text-sm font-medium text-slate-800 placeholder:text-slate-400" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Main Branch Full Address & Landmark <span class="text-rose-500">*</span></label>
+            <textarea id="fullAddress" name="fullAddress" rows="2" required placeholder="Shop No., Building Name, Road, Landmark, Pincode"
+              class="pill-input w-full px-4 py-3 rounded-2xl text-sm font-medium text-slate-800 placeholder:text-slate-400"></textarea>
+          </div>
+        </div>
+
+        <!-- Section 2: Owner, Manager & Reception Contacts -->
+        <div class="space-y-4">
+          <div class="flex items-center gap-2 border-b border-purple-100 pb-2">
+            <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold flex items-center justify-center">2</span>
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-purple-900">Owner, Manager & Reception Contacts</h3>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Owner's Full Name <span class="text-rose-500">*</span></label>
+              <input type="text" id="ownerName" name="ownerName" required placeholder="Enter owner's name"
+                class="pill-input w-full px-4 py-3 rounded-full text-sm font-medium text-slate-800 placeholder:text-slate-400" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Owner's Contact Number (WhatsApp) <span class="text-rose-500">*</span></label>
+              <input type="tel" id="ownerPhone" name="ownerPhone" required placeholder="e.g., +91 98765 43210"
+                class="pill-input w-full px-4 py-3 rounded-full text-sm font-medium text-slate-800 placeholder:text-slate-400" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Manager's Name</label>
+              <input type="text" id="managerName" name="managerName" placeholder="Enter manager's name"
+                class="pill-input w-full px-4 py-3 rounded-full text-sm font-medium text-slate-800 placeholder:text-slate-400" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Manager's Contact Number</label>
+              <input type="tel" id="managerPhone" name="managerPhone" placeholder="e.g., +91 98765 43211"
+                class="pill-input w-full px-4 py-3 rounded-full text-sm font-medium text-slate-800 placeholder:text-slate-400" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Reception / Desk Contact Number <span class="text-rose-500">*</span></label>
+              <input type="tel" id="receptionPhone" name="receptionPhone" required placeholder="e.g., +91 98765 43212"
+                class="pill-input w-full px-4 py-3 rounded-full text-sm font-medium text-slate-800 placeholder:text-slate-400" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Instagram Handle / Google Maps Link</label>
+              <input type="text" id="socialLink" name="socialLink" placeholder="@yoursalon or maps.google.com/..."
+                class="pill-input w-full px-4 py-3 rounded-full text-sm font-medium text-slate-800 placeholder:text-slate-400" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Multiple Branches (Dynamic) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between border-b border-purple-100 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold flex items-center justify-center">3</span>
+              <h3 class="text-sm font-extrabold uppercase tracking-wider text-purple-900">Additional Branches</h3>
+            </div>
+            <button type="button" onclick="addBranchRow()"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+              <span>+ Add Another Branch</span>
+            </button>
+          </div>
+          <p class="text-xs text-slate-500">Have multiple branches (e.g., Vesu + Adajan)? Add each outlet's area, address, and manager contact below.</p>
+          <div id="branchesContainer" class="space-y-3"></div>
+        </div>
+
+        <!-- Section 4: File Uploads -->
+        <div class="space-y-5">
+          <div class="flex items-center gap-2 border-b border-purple-100 pb-2">
+            <span class="w-6 h-6 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold flex items-center justify-center">4</span>
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-purple-900">Logo, Rate Card & Photos Upload</h3>
+          </div>
+
+          <!-- 4A: Logo -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">
+              1. Salon / Spa / Clinic Logo <span class="text-purple-600 font-semibold">(All file types • Unlimited)</span>
+            </label>
+            <label class="drop-zone flex flex-col items-center justify-center p-4 rounded-2xl cursor-pointer text-center">
+              <input type="file" id="logoFiles" multiple class="hidden" onchange="handleFileSelect(event, 'logo')" />
+              <span class="text-xs font-bold text-purple-800">Tap to upload Brand Logo file(s)</span>
+              <span class="text-[11px] text-slate-500 mt-0.5">PNG, JPG, PDF, SVG, AI, CDR — Any format</span>
+            </label>
+            <div id="logoPreview" class="flex flex-wrap gap-2 mt-2"></div>
+          </div>
+
+          <!-- 4B: Rate Card -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">
+              2. Complete Service Details with Prices (Rate Card / Menu) <span class="text-rose-500">*</span>
+            </label>
+            <label class="drop-zone flex flex-col items-center justify-center p-4 rounded-2xl cursor-pointer text-center">
+              <input type="file" id="rateCardFiles" multiple class="hidden" onchange="handleFileSelect(event, 'rateCard')" />
+              <span class="text-xs font-bold text-purple-800">Tap to upload Rate Card / Menu (PDF, Images, Docs)</span>
+              <span class="text-[11px] text-slate-500 mt-0.5">Upload multiple pages or PDFs together</span>
+            </label>
+            <div id="rateCardPreview" class="flex flex-wrap gap-2 mt-2"></div>
+
+            <textarea id="serviceNotes" name="serviceNotes" rows="2" placeholder="Optional: Paste extra service details, bridal packages, or membership prices here..."
+              class="pill-input w-full px-4 py-3 rounded-2xl text-sm font-medium text-slate-800 placeholder:text-slate-400 mt-2.5"></textarea>
+          </div>
+
+          <!-- 4C: Photos -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">
+              3. All Salon / Spa / Clinic Photos & Images <span class="text-purple-600 font-semibold">(Interior, Exterior, Stations)</span>
+            </label>
+            <label class="drop-zone flex flex-col items-center justify-center p-5 rounded-2xl cursor-pointer text-center">
+              <input type="file" id="galleryFiles" multiple class="hidden" onchange="handleFileSelect(event, 'gallery')" />
+              <span class="text-xs font-bold text-purple-800">Tap to select all Salon / Spa / Clinic Photos</span>
+              <span class="text-[11px] text-slate-500 mt-0.5">Select multiple photos together • Auto-optimized for fast mobile upload</span>
+            </label>
+            <div id="galleryPreview" class="flex flex-wrap gap-2 mt-2"></div>
+          </div>
+        </div>
+
+        <!-- Error Banner -->
+        <div id="errorBox" class="hidden p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+
+        <!-- Submit Button -->
+        <div class="pt-2">
+          <button type="submit" id="submitBtn"
+            class="w-full py-4 px-6 rounded-full hero-gradient text-white font-extrabold text-sm tracking-wide shadow-lg shadow-purple-700/25 hover:opacity-95 active:scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer">
+            <span id="submitBtnText">Submit Partner Onboarding Details</span>
+          </button>
+          <p id="uploadStatusText" class="hidden text-center text-xs font-semibold text-purple-700 mt-2.5 animate-pulse"></p>
+        </div>
+      </form>
+
+      <!-- Inline Confirmation Screen -->
+      <div id="confirmationScreen" class="hidden p-8 sm:p-12 text-center space-y-5">
+        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center shadow-inner">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <h3 class="text-2xl font-extrabold text-slate-900">Onboarding Submitted!</h3>
+        <p class="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+          Thank you! Your folder has been created in Glox Drive, all files have been saved, and your formatted PDF profile has been generated.
+        </p>
+        <div class="pt-2">
+          <button type="button" onclick="resetForm()"
+            class="px-6 py-3 rounded-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold shadow-md transition cursor-pointer">
+            Submit Another Partner
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Share / QR Code Modal -->
+  <div id="qrModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-purple-100 text-center space-y-4 relative">
+      <button type="button" onclick="closeQrModal()"
+        class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm flex items-center justify-center cursor-pointer">
+        ✕
+      </button>
+
+      <img id="modalLogo" alt="Glox Logo" class="w-12 h-12 rounded-2xl mx-auto shadow-sm" />
+      <div>
+        <h4 class="text-lg font-extrabold text-slate-900">Share Onboarding Form</h4>
+        <p class="text-xs text-slate-500 mt-0.5">Scan or send this link to Salon, Spa & Clinic owners</p>
+      </div>
+
+      <div id="qrcodeContainer" class="flex justify-center p-4 bg-purple-50/70 rounded-2xl border border-purple-100"></div>
+
+      <div class="flex items-center gap-2 bg-slate-100 p-2 rounded-full">
+        <input type="text" id="shareUrlInput" readonly
+          class="bg-transparent text-xs text-slate-700 font-medium px-2 flex-1 focus:outline-none truncate" />
+        <button type="button" onclick="copyShareUrl()" id="copyBtn"
+          class="px-3.5 py-1.5 rounded-full bg-purple-700 text-white text-xs font-bold hover:bg-purple-800 transition cursor-pointer shrink-0">
+          Copy
+        </button>
+      </div>
+
+      <button type="button" onclick="downloadQrPng()"
+        class="w-full py-3 rounded-full border-2 border-purple-600 text-purple-700 hover:bg-purple-50 text-xs font-extrabold transition cursor-pointer">
+        Download QR Image (PNG)
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // PASTE YOUR DEPLOYED APPS SCRIPT URL BELOW
+    // ==========================================
+    const APPS_SCRIPT_URL = "REPLACE_WITH_YOUR_NEW_APPS_SCRIPT_URL";
+
+    const GLOX_LOGO_DATA_URI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234c1d95'/%3E%3Cstop offset='55%25' stop-color='%236d28d9'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='28' fill='url(%23g)'/%3E%3Cpath d='M78 44c-4-7-11-11-19-11-14 0-25 11-25 27s11 27 25 27c12 0 21-7 24-18H61V56h36v6c0 22-15 38-38 38-22 0-39-17-39-40s17-40 39-40c14 0 26 6 33 17l-14 7z' fill='%23ffffff'/%3E%3C/svg%3E";
+
+    document.getElementById("headerLogo").src = GLOX_LOGO_DATA_URI;
+    document.getElementById("heroLogo").src = GLOX_LOGO_DATA_URI;
+    document.getElementById("modalLogo").src = GLOX_LOGO_DATA_URI;
+
+    const uploadedFiles = {
+      logo: [],
+      rateCard: [],
+      gallery: []
+    };
+
+    // Process files: compress large phone photos (>1.2MB) for fast mobile upload, keep PDFs/logos untouched
+    async function handleFileSelect(event, category) {
+      const files = Array.from(event.target.files);
+      for (const file of files) {
+        const processed = await processFileForUpload(file, category);
+        uploadedFiles[category].push(processed);
+      }
+      event.target.value = "";
+      renderFilePreviews(category);
+    }
+
+    function processFileForUpload(file, category) {
+      return new Promise((resolve, reject) => {
+        const isCompressibleImage =
+          category === "gallery" &&
+          file.type.startsWith("image/") &&
+          file.type !== "image/svg+xml" &&
+          file.size > 1200 * 1024;
+
+        if (!isCompressibleImage) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            resolve({
+              name: file.name,
+              mimeType: file.type || "application/octet-stream",
+              sizeKB: Math.round(file.size / 1024),
+              data: reader.result.split(",")[1]
+            });
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+          return;
+        }
+
+        // Resize large gallery photos to max 1600px width so 15+ photos upload reliably on mobile data
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const maxDim = 1600;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          const base64 = dataUrl.split(",")[1];
+          resolve({
+            name: file.name.replace(/\.[^.]+$/, ".jpg"),
+            mimeType: "image/jpeg",
+            sizeKB: Math.round((base64.length * 3) / 4 / 1024),
+            data: base64
+          });
+        };
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    function removeFile(category, index) {
+      uploadedFiles[category].splice(index, 1);
+      renderFilePreviews(category);
+    }
+
+    function renderFilePreviews(category) {
+      const container = document.getElementById(`${category}Preview`);
+      container.innerHTML = uploadedFiles[category].map((f, idx) => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-100 text-purple-900 text-xs font-semibold">
+          <span class="max-w-[170px] truncate">${f.name}</span>
+          <span class="text-[10px] text-purple-600">(${f.sizeKB} KB)</span>
+          <button type="button" onclick="removeFile('${category}', ${idx})"
+            class="w-4 h-4 rounded-full bg-purple-200 hover:bg-rose-500 hover:text-white text-purple-900 flex items-center justify-center text-[10px] font-bold cursor-pointer">
+            ×
+          </button>
+        </span>
+      `).join("");
+    }
+
+    // Dynamic Multi-Branch Rows
+    let branchCount = 0;
+    function addBranchRow() {
+      branchCount++;
+      const id = branchCount;
+      const container = document.getElementById("branchesContainer");
+      const div = document.createElement("div");
+      div.id = `branch-card-${id}`;
+      div.className = "p-4 rounded-2xl bg-purple-50/70 border border-purple-200/80 space-y-3 relative";
+      div.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-purple-900 uppercase tracking-wide">Branch #${id}</span>
+          <button type="button" onclick="document.getElementById('branch-card-${id}').remove()"
+            class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">Remove</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input type="text" data-branch="area" placeholder="Branch Area / Name (e.g., Adajan Branch)"
+            class="pill-input bg-white w-full px-4 py-2.5 rounded-full text-xs font-medium text-slate-800" />
+          <input type="text" data-branch="manager" placeholder="Branch Manager Name & Number"
+            class="pill-input bg-white w-full px-4 py-2.5 rounded-full text-xs font-medium text-slate-800" />
+        </div>
+        <input type="text" data-branch="address" placeholder="Branch Full Address & Landmark"
+          class="pill-input bg-white w-full px-4 py-2.5 rounded-full text-xs font-medium text-slate-800" />
+      `;
+      container.appendChild(div);
+    }
+
+    function collectBranches() {
+      const cards = document.querySelectorAll("#branchesContainer > div");
+      const branches = [];
+      cards.forEach((card, i) => {
+        const area = card.querySelector('[data-branch="area"]').value.trim();
+        const manager = card.querySelector('[data-branch="manager"]').value.trim();
+        const address = card.querySelector('[data-branch="address"]').value.trim();
+        if (area || manager || address) {
+          branches.push({
+            branchNumber: i + 1,
+            area: area || "N/A",
+            manager: manager || "N/A",
+            address: address || "N/A"
+          });
+        }
+      });
+      return branches;
+    }
+
+    // Submit Form
+    document.getElementById("onboardingForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errorBox = document.getElementById("errorBox");
+      errorBox.classList.add("hidden");
+
+      const businessName = document.getElementById("businessName").value.trim();
+      const city = document.getElementById("city").value.trim();
+      const area = document.getElementById("area").value.trim();
+      const fullAddress = document.getElementById("fullAddress").value.trim();
+      const ownerName = document.getElementById("ownerName").value.trim();
+      const ownerPhone = document.getElementById("ownerPhone").value.trim();
+      const receptionPhone = document.getElementById("receptionPhone").value.trim();
+
+      if (!businessName || !city || !area || !fullAddress || !ownerName || !ownerPhone || !receptionPhone) {
+        errorBox.textContent = "Please fill in all required (*) fields before submitting.";
+        errorBox.classList.remove("hidden");
+        errorBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      if (uploadedFiles.rateCard.length === 0 && !document.getElementById("serviceNotes").value.trim()) {
+        errorBox.textContent = "Please upload at least one Rate Card / Menu file or enter your service prices.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      const submitBtn = document.getElementById("submitBtn");
+      const submitBtnText = document.getElementById("submitBtnText");
+      const uploadStatusText = document.getElementById("uploadStatusText");
+
+      submitBtn.disabled = true;
+      submitBtn.classList.add("opacity-70");
+      submitBtnText.textContent = "Uploading Files & Generating PDF...";
+      uploadStatusText.textContent = "Saving files to Google Drive folder & creating PDF summary... Please wait.";
+      uploadStatusText.classList.remove("hidden");
+
+      const payload = {
+        businessType: document.getElementById("businessType").value,
+        businessName,
+        city,
+        area,
+        fullAddress,
+        ownerName,
+        ownerPhone,
+        managerName: document.getElementById("managerName").value.trim() || "N/A",
+        managerPhone: document.getElementById("managerPhone").value.trim() || "N/A",
+        receptionPhone,
+        socialLink: document.getElementById("socialLink").value.trim() || "N/A",
+        branches: collectBranches(),
+        serviceNotes: document.getElementById("serviceNotes").value.trim() || "See attached Rate Card files",
+        files: {
+          logo: uploadedFiles.logo,
+          rateCard: uploadedFiles.rateCard,
+          gallery: uploadedFiles.gallery
+        }
+      };
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        document.getElementById("onboardingForm").classList.add("hidden");
+        document.getElementById("confirmationScreen").classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        errorBox.textContent = "Network error while uploading. Please check your internet connection and try again.";
+        errorBox.classList.remove("hidden");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove("opacity-70");
+        submitBtnText.textContent = "Submit Partner Onboarding Details";
+        uploadStatusText.classList.add("hidden");
+      }
+    });
+
+    function resetForm() {
+      document.getElementById("onboardingForm").reset();
+      document.getElementById("branchesContainer").innerHTML = "";
+      uploadedFiles.logo = [];
+      uploadedFiles.rateCard = [];
+      uploadedFiles.gallery = [];
+      renderFilePreviews("logo");
+      renderFilePreviews("rateCard");
+      renderFilePreviews("gallery");
+      document.getElementById("confirmationScreen").classList.add("hidden");
+      document.getElementById("onboardingForm").classList.remove("hidden");
+    }
+
+    // QR Code Modal
+    let qrGenerated = false;
+    function openQrModal() {
+      const modal = document.getElementById("qrModal");
+      const urlInput = document.getElementById("shareUrlInput");
+      urlInput.value = window.location.href;
+      modal.classList.remove("hidden");
+
+      if (!qrGenerated) {
+        new QRCode(document.getElementById("qrcodeContainer"), {
+          text: window.location.href,
+          width: 180,
+          height: 180,
+          colorDark: "#4c1d95",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.H
+        });
+        qrGenerated = true;
+      }
+    }
+
+    function closeQrModal() {
+      document.getElementById("qrModal").classList.add("hidden");
+    }
+
+    function copyShareUrl() {
+      const urlInput = document.getElementById("shareUrlInput");
+      navigator.clipboard.writeText(urlInput.value);
+      const btn = document.getElementById("copyBtn");
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy"), 2000);
+    }
+
+    function downloadQrPng() {
+      const canvas = document.querySelector("#qrcodeContainer canvas");
+      if (!canvas) return;
+      const link = document.createElement("a");
+      link.download = "Glox-Partner-Onboarding-QR.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+  </script>
+</body>
+</html>
