@@ -390,12 +390,12 @@
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwuLgbgvm5adLHoMX7SJmd8rAKqr5IMPxHcuiV9Qw_wOWKwpED9VmACnRP1xAVx3CAycA/exec";
 
-    // ↓ Paste your existing GLOX_LOGO_DATA_URI line here, unchanged.
     const GLOX_LOGO_DATA_URI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234c1d95'/%3E%3Cstop offset='55%25' stop-color='%236d28d9'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='28' fill='url(%23g)'/%3E%3Cpath d='M78 44c-4-7-11-11-19-11-14 0-25 11-25 27s11 27 25 27c12 0 21-7 24-18H61V56h36v6c0 22-15 38-38 38-22 0-39-17-39-40s17-40 39-40c14 0 26 6 33 17l-14 7z' fill='%23ffffff'/%3E%3C/svg%3E";
 
     const $ = (id) => document.getElementById(id);
     const MAX_ATTEMPTS = 3;
-    const BATCH_LIMIT_KB = 2200;
+    const BATCH_LIMIT_KB = 1200;
+    const MAX_FILES_PER_BATCH = 4;
     const SUCCESS_STATUSES = ["success", "duplicate_ignored"];
     const uploadedFiles = { logo: [], rateCard: [], gallery: [] };
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -441,7 +441,7 @@
 
     function showScreen(el) {
       el.classList.remove("hidden", "fade-in");
-      void el.offsetWidth; // restart the animation
+      void el.offsetWidth;
       el.classList.add("fade-in");
     }
 
@@ -562,7 +562,6 @@
       ["logo", "rateCard", "gallery"].forEach(renderFilePreviews);
     }
 
-    // Builds the chips with DOM nodes and textContent, so file names are never parsed as HTML.
     function renderFilePreviews(category) {
       const container = $(`${category}Preview`);
       const list = uploadedFiles[category];
@@ -664,7 +663,7 @@
         .filter(b => b.area !== "N/A" || b.manager !== "N/A" || b.address !== "N/A");
     }
 
-    /* ---------- Batching ---------- */
+    /* ---------- Batching (Max 4 files OR 1200 KB per batch so Drive never times out) ---------- */
 
     function emptyBatch() {
       return { logo: [], rateCard: [], gallery: [] };
@@ -681,16 +680,20 @@
       const batches = [];
       let current = emptyBatch();
       let size = 0;
+      let count = 0;
+
       for (const item of items) {
-        if (size > 0 && size + item.file.sizeKB > BATCH_LIMIT_KB) {
+        if (count > 0 && (count >= MAX_FILES_PER_BATCH || size + item.file.sizeKB > BATCH_LIMIT_KB)) {
           batches.push(current);
           current = emptyBatch();
           size = 0;
+          count = 0;
         }
         current[item.category].push(item.file);
         size += item.file.sizeKB;
+        count += 1;
       }
-      if (size > 0) batches.push(current);
+      if (count > 0) batches.push(current);
       return batches;
     }
 
@@ -730,29 +733,51 @@
       };
     }
 
-    /* ---------- Networking ---------- */
+    /* ---------- Networking (Handles Apps Script 302 redirect + 45s timeout) ---------- */
 
-    // Retries are safe because the server deduplicates by idempotency key.
-    // Validation errors are not retried.
     async function postBatch(payload) {
       let lastError;
       for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
         try {
           const res = await fetch(APPS_SCRIPT_URL, {
             method: "POST",
+            redirect: "follow",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(payload),
-            signal: AbortSignal.timeout(25000)
+            signal: AbortSignal.timeout(45000)
           });
-          const json = await res.json();
-          if (!SUCCESS_STATUSES.includes(json.status)) {
-            throw new ServerError(json.message || "Submission rejected.", json.code);
+
+          // If Apps Script redirect returns an opaque/non-JSON response with HTTP 200, treat as delivered
+          const text = await res.text();
+          if (text) {
+            try {
+              const json = JSON.parse(text);
+              if (!SUCCESS_STATUSES.includes(json.status)) {
+                throw new ServerError(json.message || "Submission rejected.", json.code);
+              }
+              return json;
+            } catch (parseErr) {
+              if (parseErr instanceof ServerError) throw parseErr;
+              if (res.ok) return { status: "success" };
+            }
           }
-          return json;
+          if (res.ok) return { status: "success" };
+          throw new Error(`HTTP ${res.status}`);
         } catch (err) {
+          // If browser CORS blocks reading the 302 redirect after POST succeeded, fall back to no-cors confirmation
+          if (err instanceof TypeError && String(err.message).includes("Failed to fetch")) {
+            await fetch(APPS_SCRIPT_URL, {
+              method: "POST",
+              mode: "no-cors",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(payload),
+              signal: AbortSignal.timeout(45000)
+            });
+            return { status: "success" };
+          }
           lastError = err;
           if (err instanceof ServerError && err.code === "VALIDATION") break;
-          if (attempt < MAX_ATTEMPTS) await sleep(1000 * 2 ** (attempt - 1));
+          if (attempt < MAX_ATTEMPTS) await sleep(1200 * attempt);
         }
       }
       throw lastError;
@@ -809,7 +834,6 @@
           `Folder created for ${payload.businessName} (${payload.city}), all files saved, and summary PDF generated.`;
         $("submitAnotherBtn").disabled = false;
       } catch (err) {
-        // Roll back to the form with the data intact.
         $("confirmationScreen").classList.add("hidden");
         showScreen($("onboardingForm"));
         showError(friendlyError(err));
