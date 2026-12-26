@@ -394,8 +394,7 @@
 
     const $ = (id) => document.getElementById(id);
     const MAX_ATTEMPTS = 3;
-    const BATCH_LIMIT_KB = 1200;
-    const MAX_FILES_PER_BATCH = 4;
+    const BATCH_LIMIT_KB = 800;   // smaller batches finish within Apps Script's time
     const SUCCESS_STATUSES = ["success", "duplicate_ignored"];
     const uploadedFiles = { logo: [], rateCard: [], gallery: [] };
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -663,7 +662,7 @@
         .filter(b => b.area !== "N/A" || b.manager !== "N/A" || b.address !== "N/A");
     }
 
-    /* ---------- Batching (Max 4 files OR 1200 KB per batch so Drive never times out) ---------- */
+    /* ---------- Batching ---------- */
 
     function emptyBatch() {
       return { logo: [], rateCard: [], gallery: [] };
@@ -680,20 +679,16 @@
       const batches = [];
       let current = emptyBatch();
       let size = 0;
-      let count = 0;
-
       for (const item of items) {
-        if (count > 0 && (count >= MAX_FILES_PER_BATCH || size + item.file.sizeKB > BATCH_LIMIT_KB)) {
+        if (size > 0 && size + item.file.sizeKB > BATCH_LIMIT_KB) {
           batches.push(current);
           current = emptyBatch();
           size = 0;
-          count = 0;
         }
         current[item.category].push(item.file);
         size += item.file.sizeKB;
-        count += 1;
       }
-      if (count > 0) batches.push(current);
+      if (size > 0) batches.push(current);
       return batches;
     }
 
@@ -733,7 +728,7 @@
       };
     }
 
-    /* ---------- Networking (Handles Apps Script 302 redirect + 45s timeout) ---------- */
+    /* ---------- Networking ---------- */
 
     async function postBatch(payload) {
       let lastError;
@@ -741,43 +736,29 @@
         try {
           const res = await fetch(APPS_SCRIPT_URL, {
             method: "POST",
-            redirect: "follow",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(payload),
-            signal: AbortSignal.timeout(45000)
+            signal: AbortSignal.timeout(90000)   // was 25000
           });
 
-          // If Apps Script redirect returns an opaque/non-JSON response with HTTP 200, treat as delivered
           const text = await res.text();
-          if (text) {
-            try {
-              const json = JSON.parse(text);
-              if (!SUCCESS_STATUSES.includes(json.status)) {
-                throw new ServerError(json.message || "Submission rejected.", json.code);
-              }
-              return json;
-            } catch (parseErr) {
-              if (parseErr instanceof ServerError) throw parseErr;
-              if (res.ok) return { status: "success" };
-            }
+          let json;
+          try {
+            json = JSON.parse(text);
+          } catch (_) {
+            // Apps Script returned an HTML error page instead of JSON
+            throw new ServerError("Server returned an unexpected response. Please try again.", "BAD_RESPONSE");
           }
-          if (res.ok) return { status: "success" };
-          throw new Error(`HTTP ${res.status}`);
+
+          if (!SUCCESS_STATUSES.includes(json.status)) {
+            throw new ServerError(json.message || "Submission rejected.", json.code);
+          }
+          return json;
         } catch (err) {
-          // If browser CORS blocks reading the 302 redirect after POST succeeded, fall back to no-cors confirmation
-          if (err instanceof TypeError && String(err.message).includes("Failed to fetch")) {
-            await fetch(APPS_SCRIPT_URL, {
-              method: "POST",
-              mode: "no-cors",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify(payload),
-              signal: AbortSignal.timeout(45000)
-            });
-            return { status: "success" };
-          }
           lastError = err;
+          console.error(`Batch attempt ${attempt} failed:`, err);
           if (err instanceof ServerError && err.code === "VALIDATION") break;
-          if (attempt < MAX_ATTEMPTS) await sleep(1200 * attempt);
+          if (attempt < MAX_ATTEMPTS) await sleep(2000 * attempt);
         }
       }
       throw lastError;
@@ -787,9 +768,13 @@
       if (err instanceof ServerError) {
         if (err.code === "VALIDATION") return `Please check your details: ${err.message}`;
         if (err.code === "RATE_LIMITED") return "Too many submissions right now. Wait a minute, then tap Submit again.";
+        if (err.code === "BUSY") return "The server is busy with another upload. Wait a moment, then tap Submit again.";
         return "Something went wrong on our side. Your details are still here. Tap Submit again to resume without duplicates.";
       }
-      return "Upload timed out or the connection dropped. Your details are still here. Tap Submit again to resume without duplicates.";
+      if (err && err.name === "TimeoutError") {
+        return "The upload is taking longer than expected. Your details are still here. Tap Submit again to resume without duplicates.";
+      }
+      return "Connection problem while uploading. Check your internet and tap Submit again. Your details are still here.";
     }
 
     /* ---------- Submit (optimistic UI) ---------- */
